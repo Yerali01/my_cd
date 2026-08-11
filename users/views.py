@@ -7,9 +7,9 @@ from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from rest_framework_simplejwt.tokens import RefreshToken
 
-
+from . import serializers
 from .models import User
-from .serializers import (RegisterSerializer, LoginSerializer, PasswordResetSerializer)
+from .serializers import (RegisterSerializer, LoginSerializer, PasswordResetSerializer, ProfileSerializer)
 
 class RegisterView(APIView):
     def post(self, request):
@@ -69,14 +69,20 @@ class ProfileView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        user = request.user
+        serializer = ProfileSerializer(request.user)
+
+        return Response(serializer.data)
+
+    def patch(self, request):
+        serializer = ProfileSerializer(request.user, data=request.data, partial=True)
+
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data)
 
         return Response(
-            {
-                'id': user.id,
-                'email': user.email,
-                'username': user.username,
-            }
+            serializer.errors,
+            status=status.HTTP_400_BAD_REQUEST
         )
 
 class PasswordResetView(APIView):
