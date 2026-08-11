@@ -1,4 +1,6 @@
+from django.contrib.auth.base_user import AbstractBaseUser
 from django.contrib.auth.models import AbstractUser
+from django.db.models import Model
 from rest_framework import status
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -7,7 +9,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 
 
 from .models import User
-from .serializers import (RegisterSerializer, LoginSerializer)
+from .serializers import (RegisterSerializer, LoginSerializer, PasswordResetSerializer)
 
 class RegisterView(APIView):
     def post(self, request):
@@ -76,3 +78,26 @@ class ProfileView(APIView):
                 'username': user.username,
             }
         )
+
+class PasswordResetView(APIView):
+    def post(self, request):
+        serializer = PasswordResetSerializer(data=request.data)
+
+        if serializer.is_valid():
+            user = serializer.validated_data['user']
+
+            user.set_password(serializer.validated_data['new_password'])
+
+            user.save()
+            return Response(
+                {
+                    'message': 'password updated successfully',
+                },
+                status=status.HTTP_200_OK,
+            )
+
+        return Response(
+            serializer.errors,
+            status=status.HTTP_400_BAD_REQUEST
+        )
+

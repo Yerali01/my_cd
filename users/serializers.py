@@ -1,4 +1,5 @@
 from django.contrib.auth import get_user_model, authenticate
+from django.contrib.auth.password_validation import validate_password
 from rest_framework import serializers
 
 User = get_user_model()
@@ -48,6 +49,33 @@ class LoginSerializer(serializers.Serializer):
 
         if user is None:
             raise serializers.ValidationError("Invalid username or password.")
+
+        data['user'] = user
+
+        return data
+
+class PasswordResetSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+    password = serializers.CharField(write_only=True)
+    new_password = serializers.CharField(write_only=True)
+
+    def validate(self, data):
+        email = data['email']
+        password = data['password']
+        new_password = data['new_password']
+
+        try:
+            user = User.objects.get(email=email)
+        except User.DoesNotExist:
+            raise serializers.ValidationError({"email": "User not found."})
+
+        if not user.check_password(password):
+            raise serializers.ValidationError({"password": "Password incorrect."})
+
+        if password == new_password:
+            raise serializers.ValidationError({"new_password": "new password must be different"})
+
+        validate_password(new_password, user)
 
         data['user'] = user
 
